@@ -31,7 +31,7 @@
     }
   },
   "bin": {
-    "specgap": "./dist/cli.js"
+    "specgap": "dist/cli.js"
   },
   "files": [
     "dist",
