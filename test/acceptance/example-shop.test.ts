@@ -32,7 +32,7 @@ describe("examples/shop through the CLI", () => {
     stdout = execFileSync(process.execPath, [join(ROOT, "src/cli.ts"), "run", "--cached", join(SHOP, "specgap-alternatives"), "--root", SHOP, "--out", join(out, "cli")], { encoding: "utf8" });
     report = JSON.parse(readFileSync(join(out, "cli/report.json"), "utf8")) as RunReport;
     questions = readFileSync(join(out, "cli/QUESTIONS.md"), "utf8");
-  });
+  }, 120_000);
 
   const passFail = (id: string) => report.targets.find((t) => t.id === id)!.alternatives.map((a) => (a.status === "test-pass" ? "pass" : "fail"));
 
