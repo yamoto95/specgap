@@ -6,7 +6,7 @@ The name is short for spec gap. A spec gap is a case that neither your spec nor 
 
 For each function a pull request changes, it hides the body and asks an LLM for five other implementations. It keeps the ones that pass your tests (when no test calls the function, it keeps all five and says so), runs them next to the original on real inputs, and records every output that differs. A rules file sorts each difference: ignore it, ask about it, escalate it or pin it. What is left becomes a few questions for the owner, posted as one pull request comment that never blocks the merge. The owner answers with a rule, not a single case, and the rule stops the same kind of question from coming back.
 
-Status: pre-release, version 0.1.0, not published. [日本語の説明](README.ja.md).
+Status: version 0.1.0, the first release. The config, the rules file and the report formats may still change before 1.0. [日本語の説明](README.ja.md).
 
 ## When it fits
 

@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-11-30)
 
-The first version. Nothing is published yet.
+The first version.
 
 - `specgap run`: finds the functions a diff changed, generates 5 alternatives per function with one model call, keeps the ones that pass the project's vitest tests, compares them with the original on the configured real inputs, applies the rules, lets the resolver decide what the repository answers, and writes `QUESTIONS.md`, `report.json` and `comment.json`.
 - `specgap replay`: runs only the original on the real inputs and reports crashes and safety-floor hits, with no model.
