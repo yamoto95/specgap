@@ -1,6 +1,6 @@
 {
   "name": "specgap",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find behavior your code decided implicitly: mask a changed function, let an LLM write alternatives that pass your tests, diff them on real inputs, and ask the owner only about the rules that are left.",
   "keywords": [
     "testing",
