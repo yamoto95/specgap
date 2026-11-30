@@ -5,4 +5,7 @@ export const PROMOS: Record<string, number> = {
 };
 
 /** The price after a percent discount, in whole cents. */
-export const discountedCents = (cents: number, percent: number): number => Math.round((cents * (100 - percent)) / 100);
+export const discountedCents = (cents: number, percent: number): number => {
+  const kept = 100 - percent;
+  return Math.round((cents * kept) / 100);
+};
