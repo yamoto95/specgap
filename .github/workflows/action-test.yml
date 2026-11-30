@@ -1,0 +1,33 @@
+# Test only, on this branch: runs the action on GitHub against examples/shop with no API key.
+# The alternatives for the changed function were generated beforehand and are seeded into the cache,
+# so the generate step makes no model call.
+name: action-test
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  specgap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install this branch's specgap into the shop
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm pack --pack-destination "$RUNNER_TEMP"
+          cd examples/shop
+          npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/specgap-0.1.0.tgz" "vitest@^5.1.2"
+      - name: Seed the alternatives cache
+        run: mkdir -p "$RUNNER_TEMP/specgap" && cp -R ci-test-cache "$RUNNER_TEMP/specgap/cache"
+      - uses: ./action
+        with:
+          working-directory: examples/shop
