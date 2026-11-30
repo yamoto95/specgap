@@ -1,0 +1,76 @@
+{
+  "name": "specgap",
+  "version": "0.1.0",
+  "description": "Find behavior your code decided implicitly: mask a changed function, let an LLM write alternatives that pass your tests, diff them on real inputs, and ask the owner only about the rules that are left.",
+  "keywords": [
+    "testing",
+    "llm",
+    "vitest",
+    "code-review",
+    "property",
+    "ai"
+  ],
+  "license": "MIT",
+  "author": "yamoto95",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yamoto95/specgap.git"
+  },
+  "homepage": "https://github.com/yamoto95/specgap#readme",
+  "bugs": {
+    "url": "https://github.com/yamoto95/specgap/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "specgap": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "action",
+    "rules",
+    "README.md",
+    "README.ja.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli.js', 0o755)\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:package": "node scripts/check-package.ts",
+    "check:repo": "node scripts/check-package.ts --repo",
+    "check:action": "node scripts/action-local.ts",
+    "answer-curve": "node scripts/answer-curve.ts",
+    "prepublishOnly": "npm run clean && npm run build && npm test && npm run check:package -- --require-private && npm run check:repo -- --require-private"
+  },
+  "dependencies": {
+    "ts-morph": "^28.0.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "vitest": "^5.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@types/node": "^26.6.11",
+    "markdown-it": "^15.0.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

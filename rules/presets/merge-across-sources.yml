@@ -1,0 +1,13 @@
+# Opt-in preset: add "merge-across-sources" to `presets` in specgap.config.
+#
+# Without it, a difference that shows up through two input sources (two entry points, or one function
+# called with two settings) is asked once per source. With it, the differences of one function are
+# one question when they split the variants the same way, or when one split refines the other.
+
+policies:
+  - id: P-merge-across-sources
+    statement: Merge into one question the differences of one function that split the variants the same way, or where one split refines the other, when they appear at different entry points or settings
+    kind: preset
+    setting: {mergeAcrossSources: true}
+    origin: "Dogfooding (2026-11-29): the same decision was asked once per entry point"
+    status: active

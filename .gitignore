@@ -1,0 +1,27 @@
+node_modules
+dist/
+*.log
+*.tgz
+coverage/
+.env
+.env.*
+# operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/
+# fixtures derived from a private project, read only by the suites in test/private/
+test/fixtures-private/
+# specgap's own run state and reports
+.specgap/
+# a test copies examples/shop here while it runs
+examples/.tmp-*/
+# the dogfood inputs (docs/dogfood/make-inputs.ts rebuilds them) and its raw report, whose root is a local path
+docs/dogfood/inputs/
+docs/dogfood/report/
+.vitest/
+# tests and generators that need the private fixtures, the private-name denylist, and the maintainer's decision log
+test/private/
+scripts/private/
+docs/private/

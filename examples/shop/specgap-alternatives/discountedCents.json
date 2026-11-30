@@ -1,0 +1,13 @@
+{
+  "format": "specgap/alternatives@1",
+  "target": "src/pricing.ts#discountedCents",
+  "hash": "2213e7b64a53bc859488c3fc389ff84c364a75f8e1ffbf94b5d4710a1d535c7e",
+  "origin": "hand-written for the README demo",
+  "alternatives": [
+    "function discountedCents(cents: number, percent: number): number {\n  return Math.floor((cents * (100 - percent)) / 100);\n}",
+    "function discountedCents(cents: number, percent: number): number {\n  const discount = Math.round((cents * percent) / 100);\n  return cents - discount;\n}",
+    "function discountedCents(cents: number, percent: number): number {\n  function roundHalfEven(x: number): number {\n    const floor = Math.floor(x);\n    const fraction = x - floor;\n    if (fraction > 0.5) return floor + 1;\n    if (fraction < 0.5) return floor;\n    return floor % 2 === 0 ? floor : floor + 1;\n  }\n  return roundHalfEven((cents * (100 - percent)) / 100);\n}",
+    "function discountedCents(cents: number, percent: number): number {\n  const discount = Math.floor((cents * percent) / 100);\n  return cents - discount;\n}",
+    "function discountedCents(cents: number, percent: number): number {\n  const discount = Math.ceil((cents * percent) / 100);\n  return cents - discount;\n}"
+  ]
+}

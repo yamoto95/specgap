@@ -1,0 +1,193 @@
+name: specgap
+description: Find behavior your code decided implicitly, and ask the owner about it in one pull request comment that never blocks the merge.
+author: yamoto95
+branding:
+  icon: git-pull-request
+  color: purple
+
+# Needs: actions/checkout with fetch-depth: 0 (for `git diff <base>...HEAD`) and persist-credentials: false,
+# Node 22.12+, 24 or 26+, and `npm ci` so that the project's own specgap and vitest are installed. See action/README.md.
+#
+# Who holds what: only `generate` gets the API key, and it runs none of the project's code and no
+# alternative. `replay` and `run` run code with neither the key nor a token. Only `comment` gets the
+# token, and it runs no project code: it posts the comment.json that `run` or `replay` wrote.
+#
+# Who reads what: the event says whether the repository is public. Where it is public, or the event does
+# not say, the comment and the job log hide real values and the artifact holds none, unless
+# specgap.config sets redactComment: false or the workflow sets upload-values or upload-bundle.
+inputs:
+  anthropic-api-key:
+    description: Your Anthropic API key, from a repository secret. Only the generate step gets it. Needed when mode is full and a changed function has no cached alternatives.
+    required: false
+    default: ""
+  mode:
+    description: "full: replay, generate alternatives, compare and ask. replay: only replay the original on the real inputs (no model, no key)."
+    required: false
+    default: full
+  base:
+    description: The commit to diff against.
+    required: false
+    default: ${{ github.event.pull_request.base.sha }}
+  diff-file:
+    description: A saved `git diff --unified=0` to read the changed functions from, in place of `git diff <base>...HEAD`.
+    required: false
+    default: ""
+  model:
+    description: The model id. Empty means specgap's default model.
+    required: false
+    default: ""
+  max-calls:
+    description: The most model calls the generate step may make.
+    required: false
+    default: "40"
+  fail-on:
+    description: "none: never fail the job on findings. safety: fail when the safety floor caught a crash, a runtime error, pollution or a timeout."
+    required: false
+    default: none
+  upload-values:
+    description: "auto: upload QUESTIONS.md, REPLAY.md and the JSON reports, which hold real input and output values, only when the event says the repository is private or internal. true: upload them on any repository. false: never. Without them the artifact holds the comment (when its values are hidden) and what `rules answer` needs."
+    required: false
+    default: auto
+  upload-bundle:
+    description: "true: also upload bundle.json.gz, every real input and output of the run, in the artifact, whatever upload-values says. On a public repository anyone signed in to GitHub can download it."
+    required: false
+    default: "false"
+  working-directory:
+    description: The directory that holds specgap.config.ts.
+    required: false
+    default: "."
+  github-token:
+    description: "The token that writes the comment. It needs `pull-requests: write`. Only the comment step gets it."
+    required: false
+    default: ${{ github.token }}
+  comment-author:
+    description: The login that posts the comment. The comment step edits only a comment of this login that holds specgap's marker. Set it when github-token is a personal or app token.
+    required: false
+    default: github-actions[bot]
+
+outputs:
+  cache-key:
+    description: The cache key computed from the changed functions' hashes and prompts.
+    value: ${{ steps.key.outputs.key }}
+
+runs:
+  using: composite
+  steps:
+    - id: credentials
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        # The code this action runs could read a token that actions/checkout left in .git/config.
+        if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null 2>&1; then
+          echo "::error::actions/checkout left the job's token in .git/config, where the code specgap runs can read it. Set persist-credentials: false on actions/checkout."
+          exit 1
+        fi
+
+    - id: key
+      if: inputs.mode == 'full'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASE: ${{ inputs.base }}
+        DIFF_FILE: ${{ inputs.diff-file }}
+        MODEL: ${{ inputs.model }}
+      run: |
+        select=(--base "$BASE")
+        if [ -n "$DIFF_FILE" ]; then select=(--diff "$DIFF_FILE"); fi
+        model=()
+        if [ -n "$MODEL" ]; then model=(--model "$MODEL"); fi
+        npx --no-install specgap targets "${select[@]}" "${model[@]}" --cache-key >> "$GITHUB_OUTPUT"
+
+    - id: restore
+      if: inputs.mode == 'full'
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ${{ runner.temp }}/specgap/cache
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.restore-key }}
+
+    # The only step with the key. It reads the changed functions as text and calls the model; it runs
+    # nothing of the project and no alternative, and it comes before every step that does.
+    - id: generate
+      if: inputs.mode == 'full'
+      continue-on-error: true
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        BASE: ${{ inputs.base }}
+        DIFF_FILE: ${{ inputs.diff-file }}
+        MODEL: ${{ inputs.model }}
+        MAX_CALLS: ${{ inputs.max-calls }}
+      run: |
+        select=(--base "$BASE")
+        if [ -n "$DIFF_FILE" ]; then select=(--diff "$DIFF_FILE"); fi
+        model=()
+        if [ -n "$MODEL" ]; then model=(--model "$MODEL"); fi
+        npx --no-install specgap generate "${select[@]}" "${model[@]}" --backend anthropic-api --max-calls "$MAX_CALLS" \
+          --cache "$RUNNER_TEMP/specgap/cache"
+
+    - id: replay
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npx --no-install specgap replay --out "$RUNNER_TEMP/specgap/replay"
+
+    # Runs the alternatives the generate step wrote. No key and no token in its environment.
+    - id: run
+      if: inputs.mode == 'full'
+      continue-on-error: true
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASE: ${{ inputs.base }}
+        DIFF_FILE: ${{ inputs.diff-file }}
+      run: |
+        select=(--base "$BASE")
+        if [ -n "$DIFF_FILE" ]; then select=(--diff "$DIFF_FILE"); fi
+        npx --no-install specgap run --cached "$RUNNER_TEMP/specgap/cache" "${select[@]}" --out "$RUNNER_TEMP/specgap/report"
+
+    - if: always() && inputs.mode == 'full' && steps.key.outputs.key != '' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ${{ runner.temp }}/specgap/cache
+        key: ${{ steps.key.outputs.key }}
+
+    # Copies only the files that may leave the runner: an allowlist that depends on upload-values and the
+    # repository's visibility. bundle.json.gz, every real input and output, goes only with upload-bundle.
+    - id: artifact
+      if: always()
+      continue-on-error: true
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        UPLOAD_VALUES: ${{ inputs.upload-values }}
+        UPLOAD_BUNDLE: ${{ inputs.upload-bundle }}
+      run: |
+        bundle=()
+        if [ "$UPLOAD_BUNDLE" = "true" ]; then bundle=(--bundle); fi
+        npx --no-install specgap artifact --from "$RUNNER_TEMP/specgap/report" --from "$RUNNER_TEMP/specgap/replay" \
+          --to "$RUNNER_TEMP/specgap/artifact" --upload-values "$UPLOAD_VALUES" "${bundle[@]}"
+
+    # Nothing is uploaded when the step above failed: what it would have left out is not known.
+    - if: always() && steps.artifact.outcome == 'success'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: specgap-report
+        path: ${{ runner.temp }}/specgap/artifact
+        if-no-files-found: ignore
+
+    # The only step with the token. It reads the comment.json a step above wrote and runs no project code.
+    - if: always()
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        GENERATE_OUTCOME: ${{ steps.generate.outcome }}
+        RUN_OUTCOME: ${{ steps.run.outcome }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        COMMENT_AUTHOR: ${{ inputs.comment-author }}
+      run: |
+        outcome="$RUN_OUTCOME"
+        if [ "$GENERATE_OUTCOME" = "failure" ]; then outcome=failure; fi
+        npx --no-install specgap comment --from "$RUNNER_TEMP/specgap/report" --from "$RUNNER_TEMP/specgap/replay" \
+          --run-outcome "$outcome" --fail-on "$FAIL_ON" --author "$COMMENT_AUTHOR"

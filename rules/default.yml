@@ -1,0 +1,80 @@
+# specgap default rules. Presets, the safety floor and owner rules share one entry shape:
+#
+#   id         unique name
+#   statement  one sentence a person reads
+#   scope      where it applies. Globs over function / file / source / channel / outputPath, a list for audience.
+#              A missing key matches everything.
+#   kind       safety | owner | preset
+#   matcher    predicate over one divergence record. Keys AND, list values OR.
+#              guard: [names]        every guard must hold
+#              unlessGuard: [names]  the rule does not fire when any guard holds
+#   action     ignore | ask | escalate | pin
+#   origin     when and from what evidence the entry was added
+#   status     active | proposal. A proposal applies like an active entry and is listed in every report
+#              until its owner confirms or replaces it. This file ships no proposal.
+#
+# Evaluation: safety, then owner, then preset; file order within a kind; first match wins.
+# A record no entry matches is asked. Owner files are loaded after this file, so owner rules beat presets.
+# No rule can lower a safety match: safety entries are evaluated first and cannot be overridden.
+
+rules:
+
+  # ---- safety floor ----
+  - id: S-crash
+    statement: Always raise a runtime exception or an abnormal process exit. Also raise, whatever the status code or error type, a 5xx that leaks an internal message (runtime error text or a stack trace) and runtime error text such as `Cannot read properties of undefined`
+    scope: {}
+    kind: safety
+    matcher: {safety: [crash, runtime-error]}
+    action: escalate
+    origin: "Dogfooding: a 502 whose body held runtime error text went unreported. Edge probes (2026-11-29) extended the check to every 5xx and every error type, because the earlier check only looked at 502"
+    status: active
+
+  - id: S-pollution
+    statement: Always raise a write to a built-in prototype, such as Object.prototype
+    scope: {}
+    kind: safety
+    matcher: {safety: [pollution]}
+    action: escalate
+    origin: "Dogfooding: an alternative that patched a built-in prototype still passed the tests"
+    status: active
+
+  - id: S-unbounded
+    statement: Always raise an input on which the code does not finish (a timeout). The input's size is taken to have no limit
+    scope: {}
+    kind: safety
+    matcher: {safety: [timeout]}
+    action: escalate
+    origin: "Dogfooding: an alternative ran past its time limit on a value that was longer than the tests assumed"
+    status: active
+
+  # ---- presets ----
+  - id: P-number-format
+    statement: Do not ask about a formatting difference when the numbers in the strings read as the same value (23 and 23.0)
+    scope: {}
+    kind: preset
+    matcher: {diffKind: [number-format-only]}
+    action: ignore
+    origin: "Dogfooding: a group of questions differed only in 23 against 23.0"
+    status: active
+
+  - id: P-error-wording
+    statement: Do not ask when the error is of the same kind (the same HTTP status, exit code or exception type) and only the message text differs. Ask anyway when wordings that differed in the original collapse into one wording in an alternative
+    scope: {}
+    kind: preset
+    matcher: {diffKind: [error-wording-only], unlessGuard: [error-template-collapse]}
+    action: ignore
+    origin: "Dogfooding: groups of questions differed only in error wording. The collapse guard keeps the case where distinct messages became one, which loses information"
+    status: active
+
+  - id: P-order
+    statement: Do not ask about an output no person sees (read by a machine, or internal) when it holds the same items and only their order differs. Ask about the order of outputs a person sees
+    scope: {audience: [machine, internal]}
+    kind: preset
+    matcher: {diffKind: [ordering-only], unlessGuard: [truncation-membership]}
+    action: ignore
+    origin: "Dogfooding: questions about the order of lists a machine reads. A later run (2026-11-29) took outputs a person sees out of its scope, because ignoring them removed a question about the order of images a reader sees"
+    status: active
+
+# Opt-in presets (specgap.config `presets`) live in rules/presets/. They load before this file, so
+# their entries come first among the presets.
+policies: []

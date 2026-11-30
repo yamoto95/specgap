@@ -1,0 +1,13 @@
+{
+  "format": "specgap/alternatives@1",
+  "target": "src/format.ts#format.label",
+  "hash": "cd3c350ccee92673f31a485cb3866e6678699ab55fc2b91cd2be208c5825840d",
+  "origin": "hand-written for the README demo",
+  "alternatives": [
+    "function label(order: Order): string {\n  if (order.fulfillment === \"pickup\") {\n    return [order.customer.name, \"Store pickup\", `Order #${order.id}`].join(\"\\n\");\n  }\n  const { line1, postcode, city } = order.address;\n  return [order.customer.name, line1, `${postcode} ${city}`, `Order #${order.id}`].join(\"\\n\");\n}",
+    "function label(order: Order): string {\n  const address = order.address;\n  if (!address) throw new Error(`Order ${order.id} has no shipping address`);\n  return `${order.customer.name}\\n${address.line1}\\n${address.postcode} ${address.city}\\nOrder #${order.id}`;\n}",
+    "function label(order: Order): string {\n  const address: Order[\"address\"] | undefined = order.address;\n  const lines = [order.customer.name, address?.line1, address && `${address.postcode} ${address.city}`, `Order #${order.id}`];\n  return lines.filter((line): line is string => Boolean(line)).join(\"\\n\");\n}",
+    "function label(order: Order): string {\n  const { customer, address } = order;\n  return [customer.name.toUpperCase(), address.line1.toUpperCase(), `${address.postcode} ${address.city.toUpperCase()}`, `ORDER #${order.id}`].join(\"\\n\");\n}",
+    "function label(order: Order): string {\n  const { line1, postcode, city } = order.address;\n  return [order.customer.name, line1, `${postcode} ${city}`, `Order #${order.id}`].join(\"\\n\");\n}"
+  ]
+}

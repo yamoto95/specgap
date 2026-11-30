@@ -1,0 +1,16 @@
+# Opt-in preset: add "order-capped-exception" to `presets` in specgap.config.
+#
+# Without it, P-order asks about an order difference in an output no person sees only when the list
+# is exactly at its cap (the truncation-membership guard). With it, the order difference is asked
+# whenever the same alternative changes which items a capped list holds anywhere in the output, even
+# when this list is shorter than its cap. Loaded before rules/default.yml, so it comes before P-order.
+
+rules:
+  - id: P-order-capped-exception
+    statement: Ask about a difference in order alone when the same alternative changes which items a capped list holds somewhere. The length of that list does not matter
+    scope: {}
+    kind: preset
+    matcher: {diffKind: [ordering-only], guard: [alt-changes-capped-membership]}
+    action: ask
+    origin: "Dogfooding (2026-11-29): an order difference in a short list came from the same alternative that changed which items a capped list kept"
+    status: active

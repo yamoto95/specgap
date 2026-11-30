@@ -1,0 +1,16 @@
+{"args":[{"items":[{"sku":"STA-DOTS","qty":1}]}],"labels":["cart-page"]}
+{"args":[{"items":[{"sku":"MUG-CLAY","qty":1},{"sku":"STA-DOTS","qty":1}],"promo":"TENOFF"}],"labels":["cart-page"]}
+{"args":[{"items":[{"sku":"MUG-ENAM","qty":1}],"promo":"WELCOME15"}],"labels":["cart-page"]}
+{"args":[{"items":[]}],"labels":["cart-page"]}
+{"args":[{"items":[{"sku":"PRT-TIDE","qty":1},{"sku":"STA-PENS","qty":1}],"promo":"WELCOME15"}],"labels":["cart-page"]}
+{"args":[{"items":[{"sku":"STA-WASH","qty":1}],"promo":"TENOFF"}],"labels":["cart-page"]}
+{"args":[{"items":[{"sku":"MUG-TALL","qty":2}]}],"labels":["cart-page"]}
+{"args":[{"items":[{"sku":"PRT-FERN","qty":1},{"sku":"STA-CLIP","qty":1}],"promo":"WELCOME15"}],"labels":["cart-page"]}
+{"args":[{"items":[],"promo":"WELCOME15"}],"labels":["cart-page"]}
+{"args":[{"items":[{"sku":"PRT-MOTH","qty":1},{"sku":"STA-WASH","qty":2}],"promo":"TENOFF"}],"labels":["cart-page"]}
+{"args":[{"items":[{"sku":"MUG-ESPR","qty":1}],"promo":"TENOFF"}],"labels":["mini-cart"]}
+{"args":[{"items":[{"sku":"PRT-CITY","qty":1},{"sku":"STA-DOTS","qty":2}],"promo":"WELCOME15"}],"labels":["mini-cart"]}
+{"args":[{"items":[{"sku":"STA-PENS","qty":3}]}],"labels":["mini-cart"]}
+{"args":[{"items":[{"sku":"MUG-CLAY","qty":1},{"sku":"MUG-ENAM","qty":1},{"sku":"STA-CLIP","qty":1}],"promo":"TENOFF"}],"labels":["mini-cart"]}
+{"args":[{"items":[{"sku":"STA-DOTS","qty":1}],"promo":"SUMMER30"}],"labels":["mini-cart"]}
+{"args":[{"items":[{"sku":"PRT-MOTH","qty":1}],"promo":"WELCOME15"}],"labels":["mini-cart"]}

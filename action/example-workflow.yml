@@ -1,0 +1,44 @@
+# Copy to .github/workflows/specgap.yml. Needs specgap in your devDependencies and an
+# ANTHROPIC_API_KEY repository secret. See action/README.md, and its Security section before you
+# change the trigger or the checkout.
+name: specgap
+on:
+  # pull_request, never pull_request_target: pull_request_target runs with your secrets and a
+  # write token on code from the pull request, and specgap runs that code.
+  pull_request:
+    # Never on each push: when a pull request opens ready for review, turns ready, or gets the label.
+    types: [opened, ready_for_review, labeled]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: specgap-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  specgap:
+    # Only pull requests from this repository. A fork's pull request brings its own code, and forks
+    # get no secrets anyway.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && (
+        (github.event.action == 'opened' && !github.event.pull_request.draft) ||
+        github.event.action == 'ready_for_review' ||
+        (github.event.action == 'labeled' && github.event.label.name == 'specgap'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # `git diff <base>...HEAD` needs the base commit
+          # Keeps the job's token out of .git/config, where the code specgap runs could read it.
+          # The action stops before it runs any code when the token is there.
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: yamoto95/specgap/action@v0
+        with:
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # fail-on: safety   # fail the job on a crash, a runtime error, pollution or a timeout
+          # mode: replay      # no model and no key: replay the original only

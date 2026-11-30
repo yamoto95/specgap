@@ -1,0 +1,11 @@
+{
+  "action": "ready_for_review",
+  "number": 7,
+  "pull_request": {
+    "number": 7,
+    "draft": false,
+    "base": { "sha": "0000000000000000000000000000000000000001", "ref": "main" },
+    "head": { "sha": "0000000000000000000000000000000000000002", "ref": "feature/rounding" }
+  },
+  "repository": { "full_name": "example/shop", "name": "shop", "owner": { "login": "example" }, "private": true, "visibility": "private" }
+}

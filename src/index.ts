@@ -1,0 +1,18 @@
+export { analyze, type AnalyzeOptions } from "./analyze.ts";
+export { parseBundle, readBundle, writeBundle, type Bundle } from "./bundle.ts";
+export { decode } from "./codec.ts";
+export { detectSafety, type SafetyEvent } from "./safety.ts";
+export { loadRules, parseRules } from "./rules.ts";
+export { replay } from "./replay.ts";
+export { renderQuestions } from "./questions.ts";
+export { defineConfig, parseConfig, type SpecgapConfig, type SourceConfig, type InputRow, type RequestSpec, type Load } from "./config.ts";
+export { encode, revive } from "./encode.ts";
+export { findTargets, targetsFromDiff, gitChanges, parseDiff, type ChangedTarget, type PromptContext, type TargetKind, type Skipped } from "./targets.ts";
+export { spliceFile } from "./splice.ts";
+export { cachedSource, generatingSource, generationPrompt, parseAlternatives, DEFAULT_ALTERNATIVES, type AlternativeSource, type Alternatives } from "./generate.ts";
+export { ALTERNATIVES_FORMAT, readCacheDir, writeEntry, type CacheEntry } from "./cache.ts";
+export { anthropicApi, claudeCli, DEFAULT_MODEL, Llm, LlmError, type AnthropicApiOptions, type AnthropicClient, type AnthropicMessage, type LlmBackend, type LlmStats, type Effort, type BackendName } from "./llm.ts";
+export { resolveGroups, gatherEvidence, verifyQuote, topicOf, type Evidence, type ResolveReport, type Topic } from "./resolve.ts";
+export { UserError } from "./errors.ts";
+export { run, type RunOptions, type RunReport, type RunResult } from "./run.ts";
+export * from "./types.ts";

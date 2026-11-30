@@ -1,0 +1,57 @@
+{
+  "about": "Outcomes of edge probes of the safety floor (2026-11-29), with their error texts written generically. expected is the kind of event specgap's floor must report, or null.",
+  "probes": [
+    {
+      "outcome": {
+        "throws": "Error",
+        "msg": "未知のコマンド: x"
+      },
+      "expected": null
+    },
+    {
+      "outcome": {
+        "ok": {
+          "status": 502,
+          "error": "在庫がありません"
+        }
+      },
+      "expected": null
+    },
+    {
+      "outcome": {
+        "ok": {
+          "status": 500,
+          "error": "x is not a function"
+        }
+      },
+      "expected": "runtime-error"
+    },
+    {
+      "outcome": {
+        "ok": {
+          "exit": 1,
+          "lines": [
+            "TypeError: x is not a function"
+          ]
+        }
+      },
+      "expected": "runtime-error"
+    },
+    {
+      "outcome": {
+        "throws": "Error",
+        "msg": "Cannot read properties of undefined (reading 'a')"
+      },
+      "expected": "runtime-error"
+    },
+    {
+      "outcome": {
+        "ok": {
+          "exit": "uncaught",
+          "error": "boom"
+        }
+      },
+      "expected": "runtime-error"
+    }
+  ]
+}

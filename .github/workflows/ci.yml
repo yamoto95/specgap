@@ -1,0 +1,35 @@
+name: ci
+on:
+  push:
+  pull_request:
+# The suite runs code; its token needs nothing but reading the repository.
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # Two of the release lines that package.json engines names.
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Includes the examples/shop end-to-end runs.
+      - run: npm test
+      - run: npm run build
+      # What `npm publish` would ship: allowed paths only, no declaration that names the optional SDK.
+      - run: npm run check:package
+      # Every file git would commit: no home directory path and no leftover of the development tools.
+      - run: npm run check:repo
+      # action/action.yml run locally against a stand-in GitHub API, six times on one fake pull request.
+      - run: npm run check:action
+      - run: node dist/cli.js replay --root examples/shop --out "$RUNNER_TEMP/shop-replay"
+      - run: node dist/cli.js run --cached examples/shop/specgap-alternatives --root examples/shop --out "$RUNNER_TEMP/shop-report"

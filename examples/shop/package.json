@@ -1,0 +1,8 @@
+{
+  "name": "specgap-example-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  }
+}
