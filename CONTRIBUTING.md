@@ -24,7 +24,11 @@ Node 22.21 or later on the 22 line, and 24.13 or later on the 24 line, run the s
 
 [`docs/DESIGN.md`](docs/DESIGN.md) explains the main design decisions and their reasons. A change that alters one of them updates that page in the same pull request.
 
-## Pull requests
+## Issues and pull requests
+
+Pull requests from outside the repository are turned off: only collaborators can open one. To report a bug or propose a change, open an issue. To report a security problem, see [SECURITY.md](SECURITY.md).
+
+For collaborators:
 
 - Keep one change per pull request, with a test that fails without it.
 - A change to the defaults in `rules/default.yml` needs its `origin`: the run or the data that showed the need.
