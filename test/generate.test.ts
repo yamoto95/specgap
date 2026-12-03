@@ -2,6 +2,7 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { promptHash } from "../src/generate.ts";
 import { findTargets, generatingSource, generationPrompt, Llm, type LlmBackend, parseAlternatives, readCacheDir, type ChangedTarget } from "../src/index.ts";
 import { ROOT } from "./helpers.ts";
 
@@ -62,6 +63,20 @@ describe("generation prompt", () => {
     expect(p).toContain("`function label(...) { ... }`");
     expect(p).not.toContain("order.address.line1");
   });
+
+  it("fences code that holds backticks with a longer fence, so an example in a comment cannot end the fence", () => {
+    const t = target("src/orders.ts#topSellers");
+    const signature = "/**\n Example:\n```ts\ntopSellers(orders, 3)\n```\n*/\nexport function topSellers(orders: Order[], n: number) { /* body removed */ }";
+    const p = generationPrompt({ ...t, context: { ...t.context, signature } }, 5);
+    expect(p).toContain("````ts\n" + signature + "\n````");
+  });
+
+  it("writes the same prompt as before for code without backticks, so the alternatives already cached stay valid", () => {
+    // The cache keys generated alternatives by this hash. A change here makes every cached answer stale.
+    expect(promptHash("m", generationPrompt(target("src/orders.ts#topSellers"), 5))).toBe("d2f4ae8f0a05fd8817a854c7649adb732a843cbbd65a513c298d11716b51515a");
+    expect(promptHash("m", generationPrompt(target("src/cart.ts#summarizeCart"), 5))).toBe("2a5ef69aa27f91db163c0271f59b96bf7be7bed926f1c65c4ccb3e8eba57b4f7");
+    expect(promptHash("m", generationPrompt(target("src/format.ts#format.label"), 5))).toBe("f8bf888ab70d22cd4c680cff41623f22e508b1d269adc677f67eab57f5d0a5dc");
+  });
 });
 
 describe("reading the answer", () => {
@@ -76,6 +91,17 @@ describe("reading the answer", () => {
     const r = parseAlternatives(fenced(["function topSellers() {}", "const x = 1;", "function topSellers() { return 2; }"]), "topSellers", 5);
     expect(r.blocks).toEqual(["function topSellers() {}", "function topSellers() { return 2; }"]);
     expect(r.problems).toEqual(["block 2 declares no `function topSellers(...)`, so it was dropped", "asked for 5 alternatives, got 2 usable blocks"]);
+  });
+
+  it("keeps a block whole when a line of its code holds backticks, as a string literal can", () => {
+    const a = 'function fence(s) {\n  return "```\\n" + s + "\\n```";\n}';
+    const b = 'function fence(s) {\n  return ["```", s, "```"].join("\\n");\n}';
+    expect(parseAlternatives(fenced([a, b]), "fence", 2)).toEqual({ blocks: [a, b], problems: [] });
+  });
+
+  it("reads a block fenced with more backticks, which a shorter fence line inside it cannot close", () => {
+    const a = "function fence(s) {\n  /*\n```ts\n  example\n```\n  */\n  return s;\n}";
+    expect(parseAlternatives("````ts\n" + a + "\n````", "fence", 1)).toEqual({ blocks: [a], problems: [] });
   });
 
   it("reports an answer with no code block at all", () => {

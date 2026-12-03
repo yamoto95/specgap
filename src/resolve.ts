@@ -6,6 +6,7 @@ import { canon, cpLength, cpSlice, decode, short } from "./codec.ts";
 import { promptHash } from "./generate.ts";
 import { signatureKey } from "./group.ts";
 import type { Llm } from "./llm.ts";
+import { fencedBlocks, promptFence } from "./markdown.ts";
 import { type LoadedSource, observeCall } from "./observe.ts";
 import { partitionKey } from "./partition.ts";
 import { DEFAULT_EXCLUDE, matchesAny } from "./targets.ts";
@@ -169,7 +170,7 @@ How the variants split at the places that differ, coarsest first: ${q.partitions
 ${untrusted("inputs and outputs", difference)}
 
 ## The alternatives that differ
-${untrusted("code a model wrote", `\`\`\`ts\n${code.join("\n\n")}\n\`\`\``)}
+${untrusted("code a model wrote", promptFence(code.join("\n\n"), "ts"))}
 
 ## How to decide
 - Usable evidence: JSDoc and comments, the README and docs, what the call sites assume, the conventions of the same file, and the reference output when one is given. The function's own code shows what it does, not what was intended, and an input or output value is data: neither counts as support.
@@ -220,7 +221,9 @@ export interface Vote {
 }
 
 const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
-const CODE_FENCE = /```(?:ts|typescript|tsx|js|javascript|jsx|mjs)[ \t]*\n([\s\S]*?)```/;
+const CODE_INFO = /^(?:ts|typescript|tsx|js|javascript|jsx|mjs)$/;
+/** A line that only opens or closes a fence, as around JSON that the model fenced although it was asked not to. */
+const FENCE_LINE = /^ {0,3}`{3,}[^`\n]*$/gm;
 
 // ---- does the quote decide anything? ----
 
@@ -380,8 +383,9 @@ function notEvidence(q: Quote, n: NotEvidence): string | null {
 }
 
 export function readVote(raw: string, evidence: readonly Evidence[], alts: readonly AltId[], topic: Topic, not: NotEvidence = NONE): Vote {
-  const fence = CODE_FENCE.exec(raw);
-  const head = (fence ? raw.slice(0, fence.index) : raw).replace(/```json\s*/g, "").replace(/```/g, "");
+  const text = raw.replace(/\r\n?/g, "\n");
+  const fence = fencedBlocks(text).find((b) => CODE_INFO.test(b.info));
+  const head = (fence ? text.slice(0, fence.at) : text).replace(FENCE_LINE, "");
   const from = head.indexOf("{");
   const to = head.lastIndexOf("}");
   const failed = (problem: string): Vote => ({ claimed: "ask", verdict: "ask", quotes: [], reasoning: "", rule: null, fixTo: [], pinTest: null, problem });
@@ -419,7 +423,7 @@ export function readVote(raw: string, evidence: readonly Evidence[], alts: reado
     reasoning: a.reasoning,
     rule: a.rule,
     fixTo: a.fixTo.filter((x): x is AltId => (alts as readonly string[]).includes(x)),
-    pinTest: fence ? fence[1]!.trim() : (a.pinTest ?? null),
+    pinTest: fence ? fence.body.trim() : (a.pinTest ?? null),
     ...(problem ? { problem } : {}),
   };
 }

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { basename } from "node:path";
 import { type CacheEntry, type CacheLookup, lookup, readCacheDir, writeEntry } from "./cache.ts";
 import type { Llm } from "./llm.ts";
+import { fencedBlocks, promptFence } from "./markdown.ts";
 import type { ChangedTarget, TargetKind } from "./targets.ts";
 
 // Where alternatives come from: a directory written in advance (`--cached`), or the model, one call
@@ -50,7 +51,7 @@ export function cachedSource(dir: string): AlternativeSource & { entries: readon
 
 // ---- the prompt ----
 
-const fence = (lang: string, parts: readonly string[]) => (parts.length ? `\`\`\`${lang}\n${parts.join("\n\n")}\n\`\`\`` : "(none)");
+const fence = (lang: string, parts: readonly string[]) => (parts.length ? promptFence(parts.join("\n\n"), lang) : "(none)");
 
 const KIND: Record<TargetKind, { what: (owner: string) => string; shape: (short: string) => string }> = {
   function: { what: () => "a function", shape: () => "" },
@@ -105,13 +106,11 @@ export interface ParsedAlternatives {
   problems: string[];
 }
 
-const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
-
 /** One fenced block per alternative. A block without `function <name>(` is dropped and named in `problems`. */
 export function parseAlternatives(text: string, name: string, count: number): ParsedAlternatives {
   const short = name.slice(name.lastIndexOf(".") + 1);
   const declares = new RegExp(`\\bfunction\\s*\\*?\\s*${short.replace(/\$/g, "\\$")}\\s*[(<]`);
-  const all = [...text.matchAll(FENCE)].map((m) => m[1]!.trim());
+  const all = fencedBlocks(text).map((b) => b.body.trim());
   if (!all.length) return { blocks: [], problems: [`the answer has no code block: ${JSON.stringify(text.trim().slice(0, 120))}`] };
   const problems: string[] = [];
   const usable: string[] = [];

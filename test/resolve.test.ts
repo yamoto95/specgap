@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyze, type Evidence, Llm, type LlmBackend, parseRules, renderQuestions, resolveGroups, type PinCheck, verifyQuote } from "../src/index.ts";
-import { oracleEvidence, type Topic, wordsOf } from "../src/resolve.ts";
+import { oracleEvidence, readVote, type Topic, wordsOf } from "../src/resolve.ts";
 import type { LoadedSource } from "../src/observe.ts";
 import { bundle, returns } from "./helpers.ts";
 
@@ -71,6 +71,35 @@ describe("quote check", () => {
     expect(verifyQuote({ file: "README.md", text: "g rounds the cents half up.", supports: "current" }, evidence, aboutF).verified).toBe(false);
     expect(verifyQuote({ file: "docs/other.md", text: "f returns the first value it saw.", supports: "current" }, evidence, aboutF).verified).toBe(false);
     expect(verifyQuote({ file: "README.md", text: "f", supports: "current" }, evidence, aboutF).verified).toBe(false);
+  });
+});
+
+describe("backticks in what the model reads and writes", () => {
+  it("keeps the pin test whole when a line of it holds backticks, as a test of Markdown output does", () => {
+    const pin = 'import { expect, it } from "vitest";\nit("pins", () => {\n  expect(render("x")).toBe("```ts\\nx\\n```");\n});';
+    const vote = readVote(answer("auto-keep", [{ file: "README.md", text: "f returns the first value it saw.", supports: "current" }], "\n\n```ts\n" + pin + "\n```\n"), evidence, ["alt1"], aboutF);
+    expect(vote.pinTest).toBe(pin);
+  });
+
+  it("looks up a quote that holds backticks as it was written", () => {
+    const md = "Wrap examples in ``` fences.\n";
+    const docs: Evidence[] = [{ name: "README.md", shown: md, checkedAgainst: md }];
+    const vote = readVote(answer("auto-keep", [{ file: "README.md", text: "Wrap examples in ``` fences.", supports: "current" }]), docs, ["alt1"], aboutF);
+    expect(vote.quotes[0]!.verified).toBe(true);
+  });
+
+  it("shows alternatives that hold backticks in a longer fence, so their code cannot end it", async () => {
+    const prompts: string[] = [];
+    const backend: LlmBackend = { name: "claude-cli", model: "m", complete: async (p) => (prompts.push(p), answer("ask", [])) };
+    const alt = 'function f() {\n  return "```";\n}';
+    await resolveGroups({ ...options(new Llm(backend, { concurrency: 4 }), cacheDir()), blocks: new Map([["src/t.ts#f" as never, [alt]]]) });
+    expect(prompts.find((p) => p.includes("the function `f`"))).toContain("````ts\n// alt1\n" + alt + "\n````");
+  });
+
+  it("still reads JSON that the model wrapped in a json fence", () => {
+    const vote = readVote("```json\n" + keepF.replace(/\n\n```ts[\s\S]*$/, "") + "\n```\n", evidence, ["alt1"], aboutF);
+    expect(vote.problem).toBeUndefined();
+    expect(vote.quotes[0]!.verified).toBe(true);
   });
 });
 

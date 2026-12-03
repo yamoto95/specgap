@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: an alternative whose code holds three backticks in a line, as a function that writes Markdown does, was cut at them, failed to compile and was dropped without a word. Answers are now read as CommonMark reads fences: a block closes only on a line of backticks alone, at least as many as opened it.
+- Fixed: the resolver cut a pin test at the first three backticks inside it, and removed every three backticks from the JSON before it, so a quote that held them was never found in its file.
+- Fixed: code shown to the model is fenced with one backtick more than its longest run, so a comment's example cannot end the fence. Prompts for code without three backticks in a row are unchanged, so cached alternatives stay valid.
+
 ## 0.1.1 (2026-12-02)
 
 The same code as 0.1.0, published again. 0.1.0 was published on 2026-11-30 and withdrawn the same day.

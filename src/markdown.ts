@@ -30,3 +30,44 @@ export function fence(s: string, lang = ""): string {
   const tick = "`".repeat(Math.max(3, longestRun(body) + 1));
   return `${tick}${lang}\n${body.endsWith("\n") ? body : body + "\n"}${tick}`;
 }
+
+// ---- code in a prompt, and what a model wrote ----
+
+/** `body` fenced for a prompt, as it is: three backticks, or one more than its longest run, so no line of it can end the fence. */
+export function promptFence(body: string, lang = ""): string {
+  const tick = "`".repeat(Math.max(3, longestRun(body) + 1));
+  return `${tick}${lang}\n${body}\n${tick}`;
+}
+
+export interface FencedBlock {
+  /** The info string after the opening fence, trimmed: `ts`, `json` or "". */
+  info: string;
+  body: string;
+  /** Where the opening fence line starts, in the text with its line breaks made `\n`. */
+  at: number;
+}
+
+/**
+ * The fenced blocks of `text`, read as CommonMark reads them. A block opens on a line of three or more
+ * backticks and an info string, and closes only on a line of backticks alone, at least as many. Backticks
+ * inside a line, as in a string literal, close nothing. A block the text leaves open is dropped.
+ */
+export function fencedBlocks(text: string): FencedBlock[] {
+  const blocks: FencedBlock[] = [];
+  let open: { ticks: number; info: string; at: number; lines: string[] } | undefined;
+  let at = 0;
+  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+    if (!open) {
+      const opening = /^ {0,3}(`{3,})([^`]*)$/.exec(line);
+      if (opening) open = { ticks: opening[1]!.length, info: opening[2]!.trim(), at, lines: [] };
+    } else {
+      const closing = /^ {0,3}(`{3,})[ \t]*$/.exec(line);
+      if (closing && closing[1]!.length >= open.ticks) {
+        blocks.push({ info: open.info, body: open.lines.join("\n"), at: open.at });
+        open = undefined;
+      } else open.lines.push(line);
+    }
+    at += line.length + 1;
+  }
+  return blocks;
+}
